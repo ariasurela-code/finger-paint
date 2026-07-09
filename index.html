@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Finger Paint Pro</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; touch-action:none; }
+body { background:#0a0a0a; overflow:hidden; font-family:-apple-system,sans-serif; height:100vh; display:flex; flex-direction:column; }
+#toolbar { display:flex; align-items:center; gap:4px; padding:6px 8px; background:#1c1c1e; overflow-x:auto; flex-shrink:0; border-bottom:1px solid #333; }
+.tool-group { display:flex; align-items:center; gap:3px; padding:0 4px; border-right:1px solid #333; }
+.tool-group:last-child { border-right:none; }
+.icon-btn { background:#2c2c2e; color:#fff; border:none; border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer; white-space:nowrap; }
+.icon-btn.active { background:#0a84ff; }
+.color-btn { width:28px; height:28px; border-radius:50%; border:2px solid transparent; cursor:pointer; flex-shrink:0; }
+.color-btn.active { border-color:#fff; box-shadow:0 0 0 2px #0a84ff; }
+#customColor { width:28px; height:28px; border:none; border-radius:50%; }
+#sizeRange, #opacityRange { width:60px; accent-color:#0a84ff; }
+.size-label { color:#aaa; font-size:10px; min-width:18px; text-align:center; }
+#canvasWrap { flex:1; position:relative; }
+canvas { position:absolute; top:0; left:0; }
+#bgCanvas { z-index:0; }
+#drawCanvas { z-index:1; cursor:crosshair; }
+#tempCanvas { z-index:2; pointer-events:none; }
+#infoBar { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.8); color:#fff; padding:6px 14px; border-radius:20px; font-size:12px; pointer-events:none; z-index:100; opacity:0; transition:opacity 0.3s; }
+#infoBar.show { opacity:1; }
+#textModal { display:none; position:fixed; top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,0.8); z-index:1000; justify-content:center; align-items:center; }
+#textModal.show { display:flex; }
+.modal-content { background:#1c1c1e; padding:20px; border-radius:16px; width:90%; max-width:300px; }
+.modal-content h3 { color:#fff; margin-bottom:12px; }
+.modal-content input { width:100%; padding:12px; border-radius:10px; border:1px solid #333; background:#2c2c2e; color:#fff; font-size:16px; margin-bottom:12px; }
+.modal-buttons { display:flex; gap:10px; }
+.modal-buttons button { flex:1; padding:10px; border-radius:10px; border:none; font-size:15px; cursor:pointer; }
+.btn-cancel { background:#333; color:#fff; }
+.btn-ok { background:#0a84ff; color:#fff; }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <div class="tool-group">
+    <button class="icon-btn active" id="brushBtn">️</button>
+    <button class="icon-btn" id="sprayBtn"></button>
+    <button class="icon-btn" id="neonBtn">✨</button>
+    <button class="icon-btn" id="markerBtn">️</button>
+    <button class="icon-btn" id="eraserBtn">🧹</button>
+  </div>
+  <div class="tool-group">
+    <button class="icon-btn" id="rectBtn">⬜</button>
+    <button class="icon-btn" id="circleBtn">⭕</button>
+    <button class="icon-btn" id="lineBtn"></button>
+    <button class="icon-btn" id="textBtn"></button>
+  </div>
+  <div class="tool-group">
+    <div class="color-btn active" style="background:#000" data-color="#000"></div>
+    <div class="color-btn" style="background:#e53935" data-color="#e53935"></div>
+    <div class="color-btn" style="background:#1e88e5" data-color="#1e88e5"></div>
+    <div class="color-btn" style="background:#43a047" data-color="#43a047"></div>
+    <div class="color-btn" style="background:#fdd835" data-color="#fdd835"></div>
+    <div class="color-btn" style="background:#8e24aa" data-color="#8e24aa"></div>
+    <div class="color-btn" style="background:#fb8c00" data-color="#fb8c00"></div>
+    <div class="color-btn" style="background:#00acc1" data-color="#00acc1"></div>
+    <div class="color-btn" style="background:#ff4081" data-color="#ff4081"></div>
+    <div class="color-btn" style="background:#fff" data-color="#fff"></div>
+    <input type="color" id="customColor" value="#0a84ff">
+  </div>
+  <div class="tool-group">
+    <span class="size-label" id="sizeLabel">5</span>
+    <input type="range" id="sizeRange" min="1" max="50" value="5">
+    <span class="size-label" id="opacityLabel">100%</span>
+    <input type="range" id="opacityRange" min="1" max="100" value="100">
+  </div>
+  <div class="tool-group">
+    <button class="icon-btn" id="undoBtn">↩️</button>
+    <button class="icon-btn" id="redoBtn">↪️</button>
+    <button class="icon-btn" id="pickerBtn"></button>
+    <button class="icon-btn" id="bgBtn">️</button>
+    <button class="icon-btn" id="saveBtn"></button>
+    <button class="icon-btn" id="clearBtn">️</button>
+  </div>
+</div>
+
+<div id="canvasWrap">
+  <canvas id="bgCanvas"></canvas>
+  <canvas id="drawCanvas"></canvas>
+  <canvas id="tempCanvas"></canvas>
+</div>
+
+<div id="infoBar"></div>
+
+<div id="textModal">
+  <div class="modal-content">
+    <h3>Text Likho</h3>
+    <input type="text" id="textInput" placeholder="Yahan likho..." autofocus>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeTextModal()">Cancel</button>
+      <button class="btn-ok" onclick="addText()">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const wrap=document.getElementById('canvasWrap');
+const bgCanvas=document.getElementById('bgCanvas'), drawCanvas=document.getElementById('drawCanvas'), tempCanvas=document.getElementById('tempCanvas');
+const bgCtx=bgCanvas.getContext('2d'), ctx=drawCanvas.getContext('2d'), tempCtx=tempCanvas.getContext('2d');
+let width,height;
+
+function resizeCanvas(){
+  width=wrap.clientWidth; height=wrap.clientHeight;
+  const imgData=drawCanvas.width?ctx.getImageData(0,0,drawCanvas.width,drawCanvas.height):null;
+  [bgCanvas,drawCanvas,tempCanvas].forEach(c=>{c.width=width;c.height=height;});
+  if(imgData)ctx.putImageData(imgData,0,0);
+  [ctx,tempCtx].forEach(c=>{c.lineCap='round';c.lineJoin='round';});
+  drawBackground();
+}
+function drawBackground(){bgCtx.fillStyle='#fff';bgCtx.fillRect(0,0,width,height);}
+resizeCanvas();window.addEventListener('resize',()=>setTimeout(resizeCanvas,100));
+
+let drawing=false,lastX=0,lastY=0,currentColor='#000',currentSize=5,currentOpacity=1,currentTool='brush',bgPattern='white';
+let history=[],historyStep=-1;const MAX_HISTORY=30;
+
+function saveHistory(){
+  historyStep++;if(historyStep<history.length)history.length=historyStep;
+  history.push(ctx.getImageData(0,0,width,height));
+  if(history.length>MAX_HISTORY){history.shift();historyStep--;}
+  updateUndoRedo();
+}
+function undo(){if(historyStep>0){historyStep--;ctx.putImageData(history[historyStep],0,0);updateUndoRedo();}}
+function redo(){if(historyStep<history.length-1){historyStep++;ctx.putImageData(history[historyStep],0,0);updateUndoRedo();}}
+function updateUndoRedo(){document.getElementById('undoBtn').disabled=historyStep<=0;document.getElementById('redoBtn').disabled=historyStep>=history.length-1;}
+setTimeout(saveHistory,100);
+
+const tools={brush:'brushBtn',spray:'sprayBtn',neon:'neonBtn',marker:'markerBtn',eraser:'eraserBtn',rect:'rectBtn',circle:'circleBtn',line:'lineBtn',text:'textBtn'};
+function setTool(tool){currentTool=tool;Object.keys(tools).forEach(t=>document.getElementById(tools[t]).classList.toggle('active',t===tool));drawCanvas.style.cursor=tool==='text'?'text':'crosshair';}
+Object.keys(tools).forEach(t=>document.getElementById(tools[t]).addEventListener('click',()=>setTool(t)));
+
+document.querySelectorAll('.color-btn').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');currentColor=btn.dataset.color;if(currentTool==='eraser')setTool('brush');
+}));
+document.getElementById('customColor').addEventListener('input',e=>{currentColor=e.target.value;document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));});
+document.getElementById('sizeRange').addEventListener('input',e=>{currentSize=parseInt(e.target.value);document.getElementById('sizeLabel').textContent=currentSize;});
+document.getElementById('opacityRange').addEventListener('input',e=>{currentOpacity=parseInt(e.target.value)/100;document.getElementById('opacityLabel').textContent=e.target.value+'%';});
+
+function getPos(e){const rect=drawCanvas.getBoundingClientRect();const touch=e.touches?e.touches[0]:e;return{x:touch.clientX-rect.left,y:touch.clientY-rect.top};}
+function setCtxStyle(context,isEraser=false){if(isEraser){context.strokeStyle='#fff';context.fillStyle='#fff';context.lineWidth=currentSize*2;context.globalAlpha=1;context.shadowBlur=0;}else{context.strokeStyle=currentColor;context.fillStyle=currentColor;context.lineWidth=currentSize;context.globalAlpha=currentOpacity;if(currentTool==='neon'){context.shadowColor=currentColor;context.shadowBlur=20;}else if(currentTool==='marker'){context.shadowBlur=0;context.globalAlpha=currentOpacity*0.6;}else{context.shadowBlur=0;}}}
+
+function drawBrush(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function drawSpray(x,y){const density=currentSize*2;for(let i=0;i<density;i++){const angle=Math.random()*Math.PI*2;const radius=Math.random()*currentSize;ctx.fillRect(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,1,1);}}
+function drawShape(sx,sy,ex,ey){tempCtx.clearRect(0,0,width,height);setCtxStyle(tempCtx);tempCtx.beginPath();if(currentTool==='rect')tempCtx.strokeRect(sx,sy,ex-sx,ey-sy);else if(currentTool==='circle'){const r=Math.sqrt((ex-sx)**2+(ey-sy)**2);tempCtx.arc(sx,sy,r,0,Math.PI*2);tempCtx.stroke();}else if(currentTool==='line'){tempCtx.moveTo(sx,sy);tempCtx.lineTo(ex,ey);tempCtx.stroke();}}
+
+let shapeStart=null;
+function startDraw(e){e.preventDefault();const pos=getPos(e);drawing=true;lastX=pos.x;lastY=pos.y;if(['rect','circle','line'].includes(currentTool)){shapeStart=pos;return;}if(currentTool==='text'){showTextModal(pos.x,pos.y);drawing=false;return;}setCtxStyle(ctx,currentTool==='eraser');ctx.beginPath();ctx.arc(pos.x,pos.y,currentSize/2,0,Math.PI*2);ctx.fill();if(currentTool==='spray')drawSpray(pos.x,pos.y);}
+function draw(e){if(!drawing)return;e.preventDefault();const pos=getPos(e);if(['rect','circle','line'].includes(currentTool)){drawShape(shapeStart.x,shapeStart.y,pos.x,pos.y);return;}setCtxStyle(ctx,currentTool==='eraser');if(currentTool==='spray')drawSpray(pos.x,pos.y);else drawBrush(lastX,lastY,pos.x,pos.y);lastX=pos.x;lastY=pos.y;}
+function stopDraw(e){if(!drawing)return;drawing=false;if(['rect','circle','line'].includes(currentTool)&&shapeStart){const pos=getPos(e.changedTouches?e.changedTouches[0]:e);setCtxStyle(ctx);ctx.beginPath();if(currentTool==='rect')ctx.strokeRect(shapeStart.x,shapeStart.y,pos.x-shapeStart.x,pos.y-shapeStart.y);else if(currentTool==='circle'){const r=Math.sqrt((pos.x-shapeStart.x)**2+(pos.y-shapeStart.y)**2);ctx.arc(shapeStart.x,shapeStart.y,r,0,Math.PI*2);ctx.stroke();}else if(currentTool==='line'){ctx.moveTo(shapeStart.x,shapeStart.y);ctx.lineTo(pos.x,pos.y);ctx.stroke();}tempCtx.clearRect(0,0,width,height);shapeStart=null;}saveHistory();}
+
+drawCanvas.addEventListener('touchstart',startDraw,{passive:false});
+drawCanvas.addEventListener('touchmove',draw,{passive:false});
+drawCanvas.addEventListener('touchend',stopDraw);
+drawCanvas.addEventListener('mousedown',startDraw);
+drawCanvas.addEventListener('mousemove',draw);
+drawCanvas.addEventListener('mouseup',stopDraw);
+drawCanvas.addEventListener('mouseleave',()=>{if(drawing)stopDraw();});
+
+document.getElementById('undoBtn').addEventListener('click',undo);
+document.getElementById('redoBtn').addEventListener('click',redo);
+
+let pickingColor=false;
+document.getElementById('pickerBtn').addEventListener('click',()=>{pickingColor=!pickingColor;document.getElementById('pickerBtn').classList.toggle('active',pickingColor);drawCanvas.style.cursor=pickingColor?'copy':'crosshair';showInfo(pickingColor?'Kahi bhi click karo color pick karne ke liye':'');});
+drawCanvas.addEventListener('click',e=>{if(!pickingColor)return;const pos=getPos(e);const p=ctx.getImageData(pos.x,pos.y,1,1).data;const hex='#'+('000000'+((p[0]<<16)|(p[1]<<8)|p[2]).toString(16)).slice(-6);currentColor=hex;document.getElementById('customColor').value=hex;document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));pickingColor=false;document.getElementById('pickerBtn').classList.remove('active');drawCanvas.style.cursor='crosshair';showInfo('Color picked: '+hex);});
+
+const bgPatterns=['white','black','grid','dots'];let bgIndex=0;
+document.getElementById('bgBtn').addEventListener('click',()=>{
+  bgIndex=(bgIndex+1)%bgPatterns.length;bgPattern=bgPatterns[bgIndex];bgCtx.clearRect(0,0,width,height);
+  if(bgPattern==='white'){bgCtx.fillStyle='#fff';bgCtx.fillRect(0,0,width,height);}
+  else if(bgPattern==='black'){bgCtx.fillStyle='#1a1a1a';bgCtx.fillRect(0,0,width,height);}
+  else if(bgPattern==='grid'){bgCtx.fillStyle='#fff';bgCtx.fillRect(0,0,width,height);bgCtx.strokeStyle='#e0e0e0';bgCtx.lineWidth=1;for(let x=0;x<width;x+=20){bgCtx.beginPath();bgCtx.moveTo(x,0);bgCtx.lineTo(x,height);bgCtx.stroke();}for(let y=0;y<height;y+=20){bgCtx.beginPath();bgCtx.moveTo(0,y);bgCtx.lineTo(width,y);bgCtx.stroke();}}
+  else if(bgPattern==='dots'){bgCtx.fillStyle='#fff';bgCtx.fillRect(0,0,width,height);bgCtx.fillStyle='#d0d0d0';for(let x=10;x<width;x+=20)for(let y=10;y<height;y+=20){bgCtx.beginPath();bgCtx.arc(x,y,1,0,Math.PI*2);bgCtx.fill();}}
+  showInfo('Background: '+bgPattern);
+});
+
+document.getElementById('saveBtn').addEventListener('click',()=>{
+  const saveCanvas=document.createElement('canvas');saveCanvas.width=width;saveCanvas.height=height;const s=saveCanvas.getContext('2d');
+  s.drawImage(bgCanvas,0,0);s.drawImage(drawCanvas,0,0);
+  const link=document.createElement('a');link.download='finger-paint-'+Date.now()+'.png';link.href=saveCanvas.toDataURL();link.click();
+  showInfo('Image saved! ');
+});
+
+document.getElementById('clearBtn').addEventListener('click',()=>{if(confirm('Sach mein clear karna hai?')){ctx.clearRect(0,0,width,height);saveHistory();showInfo('Canvas cleared');}});
+
+let textPosition=null;
+function showTextModal(x,y){textPosition={x,y};document.getElementById('textModal').classList.add('show');document.getElementById('textInput').value='';document.getElementById('textInput').focus();}
+function closeTextModal(){document.getElementById('textModal').classList.remove('show');textPosition=null;setTool('brush');}
+function addText(){const text=document.getElementById('textInput').value;if(text&&textPosition){ctx.globalAlpha=currentOpacity;ctx.fillStyle=currentColor;ctx.font='bold '+(currentSize*3)+'px sans-serif';ctx.fillText(text,textPosition.x,textPosition.y);saveHistory();}closeTextModal();}
+document.getElementById('textInput').addEventListener('keypress',e=>{if(e.key==='Enter')addText();});
+
+function showInfo(msg){const info=document.getElementById('infoBar');info.textContent=msg;info.classList.add('show');setTimeout(()=>info.classList.remove('show'),2000);}
+
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey){if(e.key==='z'){e.preventDefault();undo();}else if(e.key==='y'){e.preventDefault();redo();}else if(e.key==='s'){e.preventDefault();document.getElementById('saveBtn').click();}}});
+document.body.addEventListener('touchmove',e=>{if(e.target===drawCanvas)e.preventDefault();},{passive:false});
+setTimeout(()=>showInfo(' Swipe left/right for more tools!'),500);
+</script>
+</body>
+</html>
+
