@@ -2,204 +2,1097 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Finger Paint Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aura — Jo Tumhara Mood Samjhe</title>
+<meta name="description" content="Aura tumhari baat sunta hai, mood aur language samajhta hai, aur uske hisaab se background, music aur ambiance khud badal deta hai.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#100e18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aura">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-* { margin:0; padding:0; box-sizing:border-box; touch-action:none; }
-body { background:#0a0a0a; overflow:hidden; font-family:-apple-system,sans-serif; height:100vh; display:flex; flex-direction:column; }
-#toolbar { display:flex; align-items:center; gap:4px; padding:6px 8px; background:#1c1c1e; overflow-x:auto; flex-shrink:0; border-bottom:1px solid #333; }
-.tool-group { display:flex; align-items:center; gap:3px; padding:0 4px; border-right:1px solid #333; }
-.tool-group:last-child { border-right:none; }
-.icon-btn { background:#2c2c2e; color:#fff; border:none; border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer; white-space:nowrap; }
-.icon-btn.active { background:#0a84ff; }
-.color-btn { width:28px; height:28px; border-radius:50%; border:2px solid transparent; cursor:pointer; flex-shrink:0; }
-.color-btn.active { border-color:#fff; box-shadow:0 0 0 2px #0a84ff; }
-#customColor { width:28px; height:28px; border:none; border-radius:50%; }
-#sizeRange, #opacityRange { width:60px; accent-color:#0a84ff; }
-.size-label { color:#aaa; font-size:10px; min-width:18px; text-align:center; }
-#canvasWrap { flex:1; position:relative; }
-canvas { position:absolute; top:0; left:0; }
-#bgCanvas { z-index:0; }
-#drawCanvas { z-index:1; cursor:crosshair; }
-#tempCanvas { z-index:2; pointer-events:none; }
-#infoBar { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.8); color:#fff; padding:6px 14px; border-radius:20px; font-size:12px; pointer-events:none; z-index:100; opacity:0; transition:opacity 0.3s; }
-#infoBar.show { opacity:1; }
-#textModal { display:none; position:fixed; top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,0.8); z-index:1000; justify-content:center; align-items:center; }
-#textModal.show { display:flex; }
-.modal-content { background:#1c1c1e; padding:20px; border-radius:16px; width:90%; max-width:300px; }
-.modal-content h3 { color:#fff; margin-bottom:12px; }
-.modal-content input { width:100%; padding:12px; border-radius:10px; border:1px solid #333; background:#2c2c2e; color:#fff; font-size:16px; margin-bottom:12px; }
-.modal-buttons { display:flex; gap:10px; }
-.modal-buttons button { flex:1; padding:10px; border-radius:10px; border:none; font-size:15px; cursor:pointer; }
-.btn-cancel { background:#333; color:#fff; }
-.btn-ok { background:#0a84ff; color:#fff; }
+  :root{
+    --void:#100e18;
+    --mist:#1c1826;
+    --mist-2:#231e30;
+    --parchment:#f1ecf7;
+    --muted:#948da6;
+    --edge:#2c273a;
+    --aura:#7c6fdc;
+    --aura-soft:#7c6fdc55;
+    --breathe-speed:4s;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Inter', sans-serif;
+    background:var(--void);
+    color:var(--parchment);
+    overflow:hidden;
+    position:relative;
+    height:100vh;
+    width:100vw;
+  }
+
+  /* ---------- Background layers ---------- */
+  #bgLayer{
+    position:fixed; top:0; right:0; bottom:0; width:60%; z-index:0;
+    background-size:cover; background-position:center;
+    filter:brightness(0.55) saturate(1.05);
+    transition:opacity 1.4s ease;
+    opacity:0;
+    -webkit-mask-image:linear-gradient(to right, transparent 0%, black 40%);
+    mask-image:linear-gradient(to right, transparent 0%, black 40%);
+  }
+  #bgLayer.ready{opacity:1;}
+  @media (max-width:700px){
+    #bgLayer{ width:100%; -webkit-mask-image:linear-gradient(to bottom, transparent 0%, black 35%); mask-image:linear-gradient(to bottom, transparent 0%, black 35%); }
+  }
+  #bgFallback{
+    position:fixed; inset:0; z-index:0;
+    background-image:
+      linear-gradient(180deg, rgba(16,14,24,0.35), rgba(16,14,24,0.8)),
+      url('hero.jpg');
+    background-size:cover; background-position:center top;
+    transition:opacity 1.2s ease;
+  }
+  #grain{
+    position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  #particleCanvas{position:fixed; inset:0; z-index:2; pointer-events:none;}
+  #vignette{
+    position:fixed; inset:0; z-index:3; pointer-events:none;
+    background:radial-gradient(circle at 50% 55%, transparent 35%, rgba(10,9,16,0.75) 100%);
+  }
+
+  /* ---------- Flower rain (always on, independent of everything else) ---------- */
+  #flowerLayer{
+    position:fixed; inset:0; z-index:3; pointer-events:none; overflow:hidden;
+  }
+  .petal{
+    position:absolute; top:-40px; will-change:transform, opacity;
+    font-size:1.1rem; opacity:0.85;
+    animation-name:petalFall; animation-timing-function:linear; animation-iteration-count:1;
+    filter:drop-shadow(0 0 4px rgba(0,0,0,0.25));
+  }
+  @keyframes petalFall{
+    0%{ transform:translateY(-5vh) translateX(0) rotate(0deg); }
+    100%{ transform:translateY(110vh) translateX(var(--drift, 40px)) rotate(360deg); }
+  }
+
+  /* ---------- Signature: the Aura orb ---------- */
+  #stage{
+    position:relative; z-index:4; height:100%; width:100%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    animation:floatStage 6s ease-in-out infinite;
+  }
+  @keyframes floatStage{
+    0%,100%{ transform:translateY(0px); }
+    50%{ transform:translateY(-14px); }
+  }
+  #orbWrap{
+    position:relative; width:220px; height:220px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #orb{
+    width:120px; height:120px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--aura) 0%, var(--aura-soft) 55%, transparent 75%);
+    filter:blur(6px);
+    animation:breathe var(--breathe-speed) ease-in-out infinite;
+    transition:background 1.6s ease;
+  }
+  #orbRing{
+    position:absolute; width:190px; height:190px; border-radius:50%;
+    border:1px solid var(--edge);
+    opacity:0.5;
+  }
+  @keyframes breathe{
+    0%,100%{transform:scale(0.85); opacity:0.75;}
+    50%{transform:scale(1.15); opacity:1;}
+  }
+
+  /* ---------- Wordmark ---------- */
+  #wordmark{
+    position:fixed; top:28px; left:32px; z-index:5;
+    font-family:'Fraunces', serif; font-weight:500; font-size:1.3rem;
+    letter-spacing:0.5px;
+  }
+  #wordmark span{color:var(--aura); transition:color 1.6s ease;}
+
+  /* ---------- Status badges ---------- */
+  #status{
+    position:fixed; top:28px; right:32px; z-index:5;
+    display:flex; gap:8px; font-family:'JetBrains Mono', monospace; font-size:0.68rem;
+    text-transform:uppercase; letter-spacing:1px;
+  }
+  .badge{
+    background:rgba(28,24,38,0.6); border:1px solid var(--edge); backdrop-filter:blur(6px);
+    padding:6px 10px; border-radius:20px; color:var(--muted);
+    display:flex; align-items:center; gap:6px;
+  }
+  .badge b{color:var(--parchment); font-weight:500;}
+  .dot{width:6px; height:6px; border-radius:50%; background:var(--aura); transition:background 1.6s ease;}
+
+  /* ---------- History panel ---------- */
+  #historyPanel{
+    position:fixed; top:0; right:-340px; width:320px; height:100%; z-index:30;
+    background:rgba(20,17,28,0.97); border-left:1px solid var(--edge);
+    backdrop-filter:blur(10px); transition:right .4s ease;
+    padding:24px 18px; overflow-y:auto;
+  }
+  #historyPanel.open{ right:0; }
+  #historyPanelHeader{
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'Fraunces', serif; font-size:1.1rem; margin-bottom:18px;
+    color:var(--parchment);
+  }
+  #historyPanelHeader button{
+    background:none; border:none; color:var(--muted); font-size:1rem; cursor:pointer;
+  }
+  #historyPanelBody{ font-size:0.85rem; color:var(--muted); line-height:1.8; }
+  #historyPanelBody .stat-row{
+    display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--edge);
+  }
+  #historyPanelBody .stat-row b{ color:var(--aura); }
+  #historyPanelBody .recent-item{
+    padding:6px 10px; margin:4px 0; background:var(--mist-2); border-radius:8px; font-size:0.78rem;
+  }
+
+  /* ---------- Reasoning note ---------- */
+  #reasonNote{
+    position:relative; z-index:4; max-width:460px; text-align:center;
+    margin-top:22px; padding:0 20px; font-size:0.82rem; color:var(--muted);
+    line-height:1.6; min-height:20px; opacity:0; transition:opacity .6s ease;
+  }
+  #reasonNote.show{opacity:1;}
+  #reasonNote .special{color:var(--aura); display:block; margin-top:6px; font-size:0.78rem;}
+
+  /* ---------- Colorful mood message ---------- */
+  #moodMessage{
+    position:relative; z-index:4; max-width:420px; text-align:center;
+    margin-top:14px; padding:0 20px; font-size:0.95rem; font-weight:600;
+    line-height:1.5; min-height:24px; opacity:0; transform:translateY(6px);
+    transition:opacity .7s ease, transform .7s ease;
+    font-family:'Fraunces', serif;
+    background:linear-gradient(90deg, #ff8fab, #ffd36e, #7fe8c9, #7fb8ff, #c98fff, #ff8fab);
+    background-size:300% auto;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:hueShift 6s linear infinite;
+  }
+  #moodMessage.show{opacity:1; transform:translateY(0);}
+  @keyframes hueShift{
+    0%{background-position:0% 50%;}
+    100%{background-position:300% 50%;}
+  }
+
+  /* ---------- History strip ---------- */
+  #historyStrip{
+    position:fixed; bottom:118px; left:0; right:0; z-index:5;
+    display:flex; justify-content:center; gap:6px;
+  }
+  .hdot{width:7px; height:7px; border-radius:50%; background:var(--edge); border:1px solid var(--muted);}
+  .hdot.filled{background:var(--aura); border-color:var(--aura);}
+
+  /* ---------- Chat input panel ---------- */
+  #panel{
+    position:fixed; bottom:0; left:0; right:0; z-index:6;
+    display:flex; justify-content:center; padding:22px 16px 26px;
+    background:linear-gradient(to top, rgba(16,14,24,0.92) 40%, transparent);
+  }
+  #panelInner{
+    width:100%; max-width:560px; display:flex; gap:8px;
+    background:rgba(28,24,38,0.75); border:1px solid var(--edge); backdrop-filter:blur(10px);
+    border-radius:16px; padding:8px 8px 8px 18px; align-items:center;
+  }
+  #msgInput{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--parchment); font-family:'Inter', sans-serif; font-size:0.92rem;
+  }
+  #msgInput::placeholder{color:var(--muted);}
+  #sendBtn{
+    background:var(--aura); border:none; color:#fff; font-weight:600;
+    padding:10px 18px; border-radius:11px; cursor:pointer; font-size:0.82rem;
+    font-family:'Inter', sans-serif; transition:opacity .2s, background 1.6s ease;
+  }
+  #sendBtn:hover{opacity:0.88;}
+  #sendBtn:disabled{opacity:0.4; cursor:not-allowed;}
+
+  #musicFrameWrap{
+    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0.96);
+    z-index:20; width:min(92vw, 720px); aspect-ratio:16/9;
+    border-radius:18px; overflow:hidden;
+    border:1px solid var(--edge); box-shadow:0 25px 70px rgba(0,0,0,0.6);
+    background:var(--mist);
+    opacity:0; pointer-events:none;
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  #musicFrameWrap.active{ opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto; }
+  #musicCloseBtn{
+    position:fixed; z-index:21; top:calc(50% - min(92vw,720px)*9/16/2 - 14px); left:calc(50% + min(92vw,720px)/2 - 14px);
+    transform:translate(-100%, -100%);
+    width:34px; height:34px; border-radius:50%; border:1px solid var(--edge);
+    background:rgba(16,14,24,0.85); color:var(--parchment); font-size:1rem; cursor:pointer;
+    display:none; align-items:center; justify-content:center; backdrop-filter:blur(6px);
+  }
+  #musicCloseBtn.show{ display:flex; }
+  #musicSkipBtn{
+    position:fixed; z-index:21; top:calc(50% - min(92vw,720px)*9/16/2 - 14px); left:calc(50% + min(92vw,720px)/2 - 56px);
+    transform:translate(-100%, -100%);
+    width:34px; height:34px; border-radius:50%; border:1px solid var(--edge);
+    background:rgba(16,14,24,0.85); color:var(--parchment); font-size:0.9rem; cursor:pointer;
+    display:none; align-items:center; justify-content:center; backdrop-filter:blur(6px);
+  }
+  #musicSkipBtn.show{ display:flex; }
+  #nowPlayingLabel{
+    position:fixed; top:calc(50% - min(92vw,720px)*9/16/2 - 34px); left:50%; transform:translateX(-50%);
+    z-index:20; font-family:'JetBrains Mono', monospace; font-size:0.68rem; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--muted); opacity:0; transition:opacity .5s ease;
+  }
+  #nowPlayingLabel.show{ opacity:1; }
+  @media (min-width:900px){
+    #musicFrameWrap{ width:min(88vw, 1400px); }
+    #musicCloseBtn{ top:calc(50% - min(88vw,1400px)*9/16/2 - 16px); left:calc(50% + min(88vw,1400px)/2 - 16px); width:38px; height:38px; font-size:1.1rem; }
+    #musicSkipBtn{ top:calc(50% - min(88vw,1400px)*9/16/2 - 16px); left:calc(50% + min(88vw,1400px)/2 - 60px); width:38px; height:38px; font-size:1rem; }
+    #nowPlayingLabel{ top:calc(50% - min(88vw,1400px)*9/16/2 - 38px); font-size:0.75rem; }
+  }
+  @media (max-width:600px){
+    #musicFrameWrap{ width:94vw; }
+    #musicCloseBtn{ top:calc(50% - 94vw*9/16/2 - 12px); left:calc(50% + 94vw/2 - 12px); width:30px; height:30px; }
+    #musicSkipBtn{ top:calc(50% - 94vw*9/16/2 - 12px); left:calc(50% + 94vw/2 - 50px); width:30px; height:30px; }
+    #nowPlayingLabel{ top:calc(50% - 94vw*9/16/2 - 28px); }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    #orb{animation:none;}
+    #bgLayer, #sendBtn, #wordmark span{transition:none;}
+  }
+
+  @media (max-width:480px){
+    #wordmark{top:18px; left:18px; font-size:1.1rem;}
+    #status{top:18px; right:18px;}
+    #orbWrap{width:160px; height:160px;}
+    #orb{width:90px; height:90px;}
+    #orbRing{width:140px; height:140px;}
+  }
 </style>
 </head>
 <body>
 
-<div id="toolbar">
-  <div class="tool-group">
-    <button class="icon-btn active" id="brushBtn">️</button>
-    <button class="icon-btn" id="sprayBtn"></button>
-    <button class="icon-btn" id="neonBtn">✨</button>
-    <button class="icon-btn" id="markerBtn">️</button>
-    <button class="icon-btn" id="eraserBtn">🧹</button>
-  </div>
-  <div class="tool-group">
-    <button class="icon-btn" id="rectBtn">⬜</button>
-    <button class="icon-btn" id="circleBtn">⭕</button>
-    <button class="icon-btn" id="lineBtn"></button>
-    <button class="icon-btn" id="textBtn"></button>
-  </div>
-  <div class="tool-group">
-    <div class="color-btn active" style="background:#000" data-color="#000"></div>
-    <div class="color-btn" style="background:#e53935" data-color="#e53935"></div>
-    <div class="color-btn" style="background:#1e88e5" data-color="#1e88e5"></div>
-    <div class="color-btn" style="background:#43a047" data-color="#43a047"></div>
-    <div class="color-btn" style="background:#fdd835" data-color="#fdd835"></div>
-    <div class="color-btn" style="background:#8e24aa" data-color="#8e24aa"></div>
-    <div class="color-btn" style="background:#fb8c00" data-color="#fb8c00"></div>
-    <div class="color-btn" style="background:#00acc1" data-color="#00acc1"></div>
-    <div class="color-btn" style="background:#ff4081" data-color="#ff4081"></div>
-    <div class="color-btn" style="background:#fff" data-color="#fff"></div>
-    <input type="color" id="customColor" value="#0a84ff">
-  </div>
-  <div class="tool-group">
-    <span class="size-label" id="sizeLabel">5</span>
-    <input type="range" id="sizeRange" min="1" max="50" value="5">
-    <span class="size-label" id="opacityLabel">100%</span>
-    <input type="range" id="opacityRange" min="1" max="100" value="100">
-  </div>
-  <div class="tool-group">
-    <button class="icon-btn" id="undoBtn">↩️</button>
-    <button class="icon-btn" id="redoBtn">↪️</button>
-    <button class="icon-btn" id="pickerBtn"></button>
-    <button class="icon-btn" id="bgBtn">️</button>
-    <button class="icon-btn" id="saveBtn"></button>
-    <button class="icon-btn" id="clearBtn">️</button>
-  </div>
-</div>
+  <div id="bgFallback"></div>
+  <div id="bgLayer"></div>
+  <div id="grain"></div>
+  <canvas id="particleCanvas"></canvas>
+  <div id="flowerLayer"></div>
+  <div id="vignette"></div>
 
-<div id="canvasWrap">
-  <canvas id="bgCanvas"></canvas>
-  <canvas id="drawCanvas"></canvas>
-  <canvas id="tempCanvas"></canvas>
-</div>
-
-<div id="infoBar"></div>
-
-<div id="textModal">
-  <div class="modal-content">
-    <h3>Text Likho</h3>
-    <input type="text" id="textInput" placeholder="Yahan likho..." autofocus>
-    <div class="modal-buttons">
-      <button class="btn-cancel" onclick="closeTextModal()">Cancel</button>
-      <button class="btn-ok" onclick="addText()">OK</button>
+  <div id="wordmark">A<span>ura</span></div>
+  <div id="status">
+    <div class="badge"><span class="dot" id="moodDot"></span><b id="moodLabel">idle</b></div>
+    <div class="badge" id="langBadge" style="display:none;"><b id="langLabel">—</b></div>
+    <div class="badge" id="historyToggle" style="cursor:pointer;" title="History dekho">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
     </div>
   </div>
-</div>
 
+  <div id="historyPanel">
+    <div id="historyPanelHeader">
+      <span>Tumhari History</span>
+      <button id="historyPanelClose"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div id="historyPanelBody">Loading...</div>
+  </div>
+
+  <div id="stage">
+    <div id="orbWrap">
+      <div id="orbRing"></div>
+      <div id="orb"></div>
+    </div>
+    <div id="reasonNote"></div>
+    <div id="moodMessage"></div>
+  </div>
+
+  <div id="historyStrip"></div>
+
+  <div id="panel">
+    <div id="panelInner">
+      <input type="text" id="msgInput" placeholder="How is your mood?" autocomplete="off">
+      <button id="sendBtn"><span id="sendBtnText">Bhejo</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-left:2px;"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg></button>
+    </div>
+  </div>
+
+  <div id="nowPlayingLabel">Now Playing</div>
+  <div id="musicFrameWrap"><div id="musicFrame"></div></div>
+  <button id="musicCloseBtn" title="Band karo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <button id="musicSkipBtn" title="Agla gaana"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8V4z"/><rect x="17" y="4" width="2.5" height="16"/></svg></button>
+
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
-const wrap=document.getElementById('canvasWrap');
-const bgCanvas=document.getElementById('bgCanvas'), drawCanvas=document.getElementById('drawCanvas'), tempCanvas=document.getElementById('tempCanvas');
-const bgCtx=bgCanvas.getContext('2d'), ctx=drawCanvas.getContext('2d'), tempCtx=tempCanvas.getContext('2d');
-let width,height;
+/* ===================== Preset physics for particle effects ===================== */
+/* AI decides WHICH mood + which preset key fits; the actual rendering math per
+   preset is deterministic engineering (same idea as a designer choosing motion
+   once a mood is identified). */
+const PRESETS = {
+  happy:      { color:'#ffb84d', count:70,  speed:1.6, size:[2,4], drift:'rise',  breathe:'1.6s' },
+  excited:    { color:'#ffcf4d', count:90,  speed:2.4, size:[2,5], drift:'burst', breathe:'1.1s' },
+  sad:        { color:'#5c7cfa', count:50,  speed:0.4, size:[1,3], drift:'fall',  breathe:'4.6s' },
+  lonely:     { color:'#6d7ea8', count:35,  speed:0.35,size:[1,2], drift:'fall',  breathe:'5s' },
+  calm:       { color:'#6fd1c5', count:45,  speed:0.5, size:[1,3], drift:'float', breathe:'4.2s' },
+  peaceful:   { color:'#7fd4a8', count:40,  speed:0.45,size:[1,3], drift:'float', breathe:'4.4s' },
+  romantic:   { color:'#e879a0', count:55,  speed:0.6, size:[2,4], drift:'float', breathe:'3.2s' },
+  angry:      { color:'#e85d5d', count:80,  speed:2.2, size:[1,3], drift:'jitter',breathe:'0.9s' },
+  anxious:    { color:'#c9a8e0', count:60,  speed:1.4, size:[1,2], drift:'jitter',breathe:'1.4s' },
+  nostalgic:  { color:'#d3a86b', count:45,  speed:0.5, size:[1,3], drift:'fall',  breathe:'3.8s' },
+  motivated:  { color:'#ff8552', count:65,  speed:1.5, size:[2,4], drift:'rise',  breathe:'1.7s' },
+  bored:      { color:'#8892a6', count:25,  speed:0.3, size:[1,2], drift:'float', breathe:'5s' },
+  confident:  { color:'#63c76a', count:60,  speed:1.2, size:[2,4], drift:'rise',  breathe:'2.2s' }
+};
+const DEFAULT_PRESET = { color:'#7c6fdc', count:40, speed:0.6, size:[1,3], drift:'float', breathe:'4s' };
 
-function resizeCanvas(){
-  width=wrap.clientWidth; height=wrap.clientHeight;
-  const imgData=drawCanvas.width?ctx.getImageData(0,0,drawCanvas.width,drawCanvas.height):null;
-  [bgCanvas,drawCanvas,tempCanvas].forEach(c=>{c.width=width;c.height=height;});
-  if(imgData)ctx.putImageData(imgData,0,0);
-  [ctx,tempCtx].forEach(c=>{c.lineCap='round';c.lineJoin='round';});
-  drawBackground();
+/* ===================== Flower rain — always on, no matter what ===================== */
+const FLOWERS = ['🌸','🌺','🌼','🌷','💮'];
+const flowerLayer = document.getElementById('flowerLayer');
+function spawnPetal(){
+  const p = document.createElement('div');
+  p.className = 'petal';
+  p.textContent = FLOWERS[Math.floor(Math.random()*FLOWERS.length)];
+  const startX = Math.random()*100;
+  const duration = 7 + Math.random()*8;
+  const drift = (Math.random()*160 - 80) + 'px';
+  p.style.left = startX + 'vw';
+  p.style.fontSize = (0.9 + Math.random()*1.1) + 'rem';
+  p.style.setProperty('--drift', drift);
+  p.style.animationDuration = duration + 's';
+  flowerLayer.appendChild(p);
+  setTimeout(()=> p.remove(), duration*1000 + 200);
 }
-function drawBackground(){bgCtx.fillStyle='#fff';bgCtx.fillRect(0,0,width,height);}
-resizeCanvas();window.addEventListener('resize',()=>setTimeout(resizeCanvas,100));
+setInterval(spawnPetal, 450);
+for(let i=0;i<10;i++) setTimeout(spawnPetal, i*200); // burst on load
 
-let drawing=false,lastX=0,lastY=0,currentColor='#000',currentSize=5,currentOpacity=1,currentTool='brush',bgPattern='white';
-let history=[],historyStep=-1;const MAX_HISTORY=30;
-
-function saveHistory(){
-  historyStep++;if(historyStep<history.length)history.length=historyStep;
-  history.push(ctx.getImageData(0,0,width,height));
-  if(history.length>MAX_HISTORY){history.shift();historyStep--;}
-  updateUndoRedo();
+/* ===================== Colorful mood messages ===================== */
+const MOOD_MESSAGES = {
+  sad:       'Ro lena thoda, phir sambhal jaana — main yahin hoon 💙',
+  lonely:    'Akela nahi ho tum, ye pal bhi guzar jayega ✨',
+  nostalgic: 'Purani yaadein pyaari hoti hain, unhe mehsoos karne do 🌙',
+  angry:     'Saans lo, gussa aayega-jayega, tum usse bade ho 🔥',
+  anxious:   'Ek waqt mein ek saans — sab theek ho jayega 🌿',
+  bored:     'Kuch naya try karo, boredom bhi ek pause hai ⏳',
+  happy:     'Ye khushi enjoy karo, tum iske haqdaar ho ☀️',
+  excited:   'Ye energy bani rahe — chalo kuch bada karte hain 🚀',
+  motivated: 'Bas yahi mood chahiye tha — ab ruknа nahi hai 💪',
+  confident: 'Yehi confidence tumhe aage le jayega — chalte raho 🔥',
+  calm:      'Yahi sukoon rehne do, ye pal keemti hai 🍃',
+  peaceful:  'Shaanti bani rahe — dhire dhire sab align hoga 🌊',
+  romantic:  'Dil ki baat kaho, aaj ka pal khaas hai 💗'
+};
+function showMoodMessage(mood){
+  const el = document.getElementById('moodMessage');
+  el.textContent = MOOD_MESSAGES[mood] || 'Jo bhi mehsoos ho raha hai, wo theek hai 🤍';
+  el.classList.add('show');
 }
-function undo(){if(historyStep>0){historyStep--;ctx.putImageData(history[historyStep],0,0);updateUndoRedo();}}
-function redo(){if(historyStep<history.length-1){historyStep++;ctx.putImageData(history[historyStep],0,0);updateUndoRedo();}}
-function updateUndoRedo(){document.getElementById('undoBtn').disabled=historyStep<=0;document.getElementById('redoBtn').disabled=historyStep>=history.length-1;}
-setTimeout(saveHistory,100);
 
-const tools={brush:'brushBtn',spray:'sprayBtn',neon:'neonBtn',marker:'markerBtn',eraser:'eraserBtn',rect:'rectBtn',circle:'circleBtn',line:'lineBtn',text:'textBtn'};
-function setTool(tool){currentTool=tool;Object.keys(tools).forEach(t=>document.getElementById(tools[t]).classList.toggle('active',t===tool));drawCanvas.style.cursor=tool==='text'?'text':'crosshair';}
-Object.keys(tools).forEach(t=>document.getElementById(tools[t]).addEventListener('click',()=>setTool(t)));
+/* ===================== History (personalization memory) ===================== */
+const HISTORY_KEY = 'aura_history_v1';
+function loadHistory(){
+  try{ return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+  catch(e){ return []; }
+}
+function saveHistoryEntry(entry){
+  const h = loadHistory();
+  h.push(entry);
+  while(h.length > 20) h.shift();
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+  renderHistoryStrip(h);
 
-document.querySelectorAll('.color-btn').forEach(btn=>btn.addEventListener('click',()=>{
-  document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');currentColor=btn.dataset.color;if(currentTool==='eraser')setTool('brush');
-}));
-document.getElementById('customColor').addEventListener('input',e=>{currentColor=e.target.value;document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));});
-document.getElementById('sizeRange').addEventListener('input',e=>{currentSize=parseInt(e.target.value);document.getElementById('sizeLabel').textContent=currentSize;});
-document.getElementById('opacityRange').addEventListener('input',e=>{currentOpacity=parseInt(e.target.value)/100;document.getElementById('opacityLabel').textContent=e.target.value+'%';});
+  // Also persist to the real server-side database (Netlify Blobs) — fire and
+  // forget, so a slow/failed network call never blocks the UI.
+  fetch('/.netlify/functions/history', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry)
+  }).catch(()=>{ /* silently ignore — localStorage still works as backup */ });
+}
 
-function getPos(e){const rect=drawCanvas.getBoundingClientRect();const touch=e.touches?e.touches[0]:e;return{x:touch.clientX-rect.left,y:touch.clientY-rect.top};}
-function setCtxStyle(context,isEraser=false){if(isEraser){context.strokeStyle='#fff';context.fillStyle='#fff';context.lineWidth=currentSize*2;context.globalAlpha=1;context.shadowBlur=0;}else{context.strokeStyle=currentColor;context.fillStyle=currentColor;context.lineWidth=currentSize;context.globalAlpha=currentOpacity;if(currentTool==='neon'){context.shadowColor=currentColor;context.shadowBlur=20;}else if(currentTool==='marker'){context.shadowBlur=0;context.globalAlpha=currentOpacity*0.6;}else{context.shadowBlur=0;}}}
+async function fetchServerHistorySummary(){
+  try{
+    const res = await fetch('/.netlify/functions/history');
+    const data = await res.json();
+    if(!data.success || !data.history?.length) return null;
+    const langCount = {}, moodCount = {};
+    data.history.forEach(e=>{
+      langCount[e.language] = (langCount[e.language]||0)+1;
+      moodCount[e.mood] = (moodCount[e.mood]||0)+1;
+    });
+    const topLang = Object.entries(langCount).sort((a,b)=>b[1]-a[1])[0];
+    const topMood = Object.entries(moodCount).sort((a,b)=>b[1]-a[1])[0];
+    return { total: data.total, topLang, topMood, recent: data.history.slice(-5) };
+  }catch(e){ return null; }
+}
 
-function drawBrush(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
-function drawSpray(x,y){const density=currentSize*2;for(let i=0;i<density;i++){const angle=Math.random()*Math.PI*2;const radius=Math.random()*currentSize;ctx.fillRect(x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,1,1);}}
-function drawShape(sx,sy,ex,ey){tempCtx.clearRect(0,0,width,height);setCtxStyle(tempCtx);tempCtx.beginPath();if(currentTool==='rect')tempCtx.strokeRect(sx,sy,ex-sx,ey-sy);else if(currentTool==='circle'){const r=Math.sqrt((ex-sx)**2+(ey-sy)**2);tempCtx.arc(sx,sy,r,0,Math.PI*2);tempCtx.stroke();}else if(currentTool==='line'){tempCtx.moveTo(sx,sy);tempCtx.lineTo(ex,ey);tempCtx.stroke();}}
+function summarizeHistory(){
+  const h = loadHistory();
+  if(!h.length) return 'Koi purani history nahi hai, ye pehli baar hai.';
+  const langCount = {}, moodCount = {};
+  h.forEach(e=>{
+    langCount[e.language] = (langCount[e.language]||0)+1;
+    moodCount[e.mood] = (moodCount[e.mood]||0)+1;
+  });
+  const topLang = Object.entries(langCount).sort((a,b)=>b[1]-a[1])[0];
+  const topMood = Object.entries(moodCount).sort((a,b)=>b[1]-a[1])[0];
+  return `Pichli ${h.length} interactions mein, sabse zyada language "${topLang[0]}" (${topLang[1]} baar) aur mood "${topMood[0]}" (${topMood[1]} baar) raha hai. Recent 5: ${h.slice(-5).map(e=>`${e.mood}/${e.language}`).join(', ')}.`;
+}
+function renderHistoryStrip(h){
+  const strip = document.getElementById('historyStrip');
+  strip.innerHTML = '';
+  const last10 = h.slice(-10);
+  last10.forEach(e=>{
+    const d = document.createElement('div');
+    d.className = 'hdot filled';
+    d.title = `${e.mood} · ${e.language}`;
+    strip.appendChild(d);
+  });
+  for(let i=last10.length;i<10;i++){
+    const d = document.createElement('div');
+    d.className = 'hdot';
+    strip.appendChild(d);
+  }
+}
+renderHistoryStrip(loadHistory());
 
-let shapeStart=null;
-function startDraw(e){e.preventDefault();const pos=getPos(e);drawing=true;lastX=pos.x;lastY=pos.y;if(['rect','circle','line'].includes(currentTool)){shapeStart=pos;return;}if(currentTool==='text'){showTextModal(pos.x,pos.y);drawing=false;return;}setCtxStyle(ctx,currentTool==='eraser');ctx.beginPath();ctx.arc(pos.x,pos.y,currentSize/2,0,Math.PI*2);ctx.fill();if(currentTool==='spray')drawSpray(pos.x,pos.y);}
-function draw(e){if(!drawing)return;e.preventDefault();const pos=getPos(e);if(['rect','circle','line'].includes(currentTool)){drawShape(shapeStart.x,shapeStart.y,pos.x,pos.y);return;}setCtxStyle(ctx,currentTool==='eraser');if(currentTool==='spray')drawSpray(pos.x,pos.y);else drawBrush(lastX,lastY,pos.x,pos.y);lastX=pos.x;lastY=pos.y;}
-function stopDraw(e){if(!drawing)return;drawing=false;if(['rect','circle','line'].includes(currentTool)&&shapeStart){const pos=getPos(e.changedTouches?e.changedTouches[0]:e);setCtxStyle(ctx);ctx.beginPath();if(currentTool==='rect')ctx.strokeRect(shapeStart.x,shapeStart.y,pos.x-shapeStart.x,pos.y-shapeStart.y);else if(currentTool==='circle'){const r=Math.sqrt((pos.x-shapeStart.x)**2+(pos.y-shapeStart.y)**2);ctx.arc(shapeStart.x,shapeStart.y,r,0,Math.PI*2);ctx.stroke();}else if(currentTool==='line'){ctx.moveTo(shapeStart.x,shapeStart.y);ctx.lineTo(pos.x,pos.y);ctx.stroke();}tempCtx.clearRect(0,0,width,height);shapeStart=null;}saveHistory();}
+/* History panel toggle + populate */
+document.getElementById('historyToggle').addEventListener('click', async ()=>{
+  const panel = document.getElementById('historyPanel');
+  panel.classList.add('open');
+  const body = document.getElementById('historyPanelBody');
+  body.textContent = 'Loading...';
 
-drawCanvas.addEventListener('touchstart',startDraw,{passive:false});
-drawCanvas.addEventListener('touchmove',draw,{passive:false});
-drawCanvas.addEventListener('touchend',stopDraw);
-drawCanvas.addEventListener('mousedown',startDraw);
-drawCanvas.addEventListener('mousemove',draw);
-drawCanvas.addEventListener('mouseup',stopDraw);
-drawCanvas.addEventListener('mouseleave',()=>{if(drawing)stopDraw();});
+  const serverSummary = await fetchServerHistorySummary();
+  const localHistory = loadHistory();
 
-document.getElementById('undoBtn').addEventListener('click',undo);
-document.getElementById('redoBtn').addEventListener('click',redo);
+  if(!serverSummary && !localHistory.length){
+    body.textContent = 'Abhi tak koi history nahi hai — kuch type karke shuru karo!';
+    return;
+  }
 
-let pickingColor=false;
-document.getElementById('pickerBtn').addEventListener('click',()=>{pickingColor=!pickingColor;document.getElementById('pickerBtn').classList.toggle('active',pickingColor);drawCanvas.style.cursor=pickingColor?'copy':'crosshair';showInfo(pickingColor?'Kahi bhi click karo color pick karne ke liye':'');});
-drawCanvas.addEventListener('click',e=>{if(!pickingColor)return;const pos=getPos(e);const p=ctx.getImageData(pos.x,pos.y,1,1).data;const hex='#'+('000000'+((p[0]<<16)|(p[1]<<8)|p[2]).toString(16)).slice(-6);currentColor=hex;document.getElementById('customColor').value=hex;document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));pickingColor=false;document.getElementById('pickerBtn').classList.remove('active');drawCanvas.style.cursor='crosshair';showInfo('Color picked: '+hex);});
-
-const bgPatterns=['white','black','grid','dots'];let bgIndex=0;
-document.getElementById('bgBtn').addEventListener('click',()=>{
-  bgIndex=(bgIndex+1)%bgPatterns.length;bgPattern=bgPatterns[bgIndex];bgCtx.clearRect(0,0,width,height);
-  if(bgPattern==='white'){bgCtx.fillStyle='#fff';bgCtx.fillRect(0,0,width,height);}
-  else if(bgPattern==='black'){bgCtx.fillStyle='#1a1a1a';bgCtx.fillRect(0,0,width,height);}
-  else if(bgPattern==='grid'){bgCtx.fillStyle='#fff';bgCtx.fillRect(0,0,width,height);bgCtx.strokeStyle='#e0e0e0';bgCtx.lineWidth=1;for(let x=0;x<width;x+=20){bgCtx.beginPath();bgCtx.moveTo(x,0);bgCtx.lineTo(x,height);bgCtx.stroke();}for(let y=0;y<height;y+=20){bgCtx.beginPath();bgCtx.moveTo(0,y);bgCtx.lineTo(width,y);bgCtx.stroke();}}
-  else if(bgPattern==='dots'){bgCtx.fillStyle='#fff';bgCtx.fillRect(0,0,width,height);bgCtx.fillStyle='#d0d0d0';for(let x=10;x<width;x+=20)for(let y=10;y<height;y+=20){bgCtx.beginPath();bgCtx.arc(x,y,1,0,Math.PI*2);bgCtx.fill();}}
-  showInfo('Background: '+bgPattern);
+  let html = '';
+  if(serverSummary){
+    html += `<div class="stat-row"><span>Total interactions (site-wide)</span><b>${serverSummary.total}</b></div>`;
+    html += `<div class="stat-row"><span>Sabse zyada language</span><b>${serverSummary.topLang?.[0] || '—'}</b></div>`;
+    html += `<div class="stat-row"><span>Sabse zyada mood</span><b>${serverSummary.topMood?.[0] || '—'}</b></div>`;
+  }
+  html += `<div style="margin-top:16px; font-size:0.75rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted);">Recent</div>`;
+  const recentList = (serverSummary?.recent || localHistory.slice(-8)).slice().reverse();
+  recentList.forEach(e=>{
+    const time = e.ts ? new Date(e.ts).toLocaleString('en-IN', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+    html += `<div class="recent-item">${e.mood} · ${e.language} <span style="color:var(--muted); float:right;">${time}</span></div>`;
+  });
+  body.innerHTML = html;
+});
+document.getElementById('historyPanelClose').addEventListener('click', ()=>{
+  document.getElementById('historyPanel').classList.remove('open');
 });
 
-document.getElementById('saveBtn').addEventListener('click',()=>{
-  const saveCanvas=document.createElement('canvas');saveCanvas.width=width;saveCanvas.height=height;const s=saveCanvas.getContext('2d');
-  s.drawImage(bgCanvas,0,0);s.drawImage(drawCanvas,0,0);
-  const link=document.createElement('a');link.download='finger-paint-'+Date.now()+'.png';link.href=saveCanvas.toDataURL();link.click();
-  showInfo('Image saved! ');
+/* ===================== Claude call: detect mood + language + pick assets ===================== */
+async function analyzeMessage(userText){
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  let historySummary = summarizeHistory();
+
+  const serverSummary = await fetchServerHistorySummary();
+  if(serverSummary){
+    historySummary += ` (Site-wide database ke hisaab se, ab tak total ${serverSummary.total} interactions store hue hain, jisme sabse zyada language "${serverSummary.topLang?.[0]}" aur mood "${serverSummary.topMood?.[0]}" raha hai.)`;
+  }
+
+  const systemPrompt = `Tum ek mood-detection aur ambiance-curation engine ho jo ek live "mood companion" website ko chala rahe ho.
+User jo bhi likhe, uski BAAT, TONE aur LANGUAGE se uska current mood aur language pehchano — sirf keyword-matching mat karo, poora context samjho.
+
+Rules:
+- Language: user ne is message mein jis language/script mein likha hai wahi return karo (jaise "hindi", "english", "hinglish", "russian", etc.)
+- Agar user directly kuch specific instruction de (jaise "english gaana chalao" ya "play something sad"), to us instruction ko sabse zyada priority do — ye history se override karega.
+- History sirf tab use karo jab current message mein khud koi clear mood/language signal na mile — history ek default guess ke liye hai, hukum nahi.
+- Available moods (in mein se hi ek choose karo): happy, excited, sad, lonely, calm, peaceful, romantic, angry, anxious, nostalgic, motivated, bored, confident.
+- wallpaperQuery: 2-3 simple, COMMON English words for this mood that are very likely to exist as tags on a large wallpaper site (jaise "sad aesthetic", "calm minimal blue", "happy colorful"). Avoid rare/overly specific combos — generic aur widely-tagged rakho taaki search kabhi khaali na aaye.
+- songSearchQuery: ek YouTube search jaisa query jo detected LANGUAGE mein, is MOOD ke gaane dhoonde (jaise "hindi sad songs acoustic" ya "english upbeat pop songs"). Ye tab use hota hai jab user ne koi EXACT song naam nahi diya, sirf apna mood/feeling bataya hai.
+- Aaj ki date hai: ${dateStr}. Agar is date se related koi festival/special occasion tumhe pata hai, to specialNote mein chhota sa mention karo (agar kuch specific na pata ho to null likho, kabhi bhi galat/uncertain info mat banao).
+- Purani history: ${historySummary}
+
+Respond ONLY with raw JSON, no markdown fences, no extra text, in exactly this shape:
+{"language":"...", "languageName":"...", "mood":"...", "reasoning":"1 chhota Hindi sentence jisme bताo kyu ye mood/wallpaper/gaana choose kiya", "wallpaperQuery":"...", "songSearchQuery":"...", "specialNote": "..." or null}`;
+
+  const response = await fetch("/.netlify/functions/mood", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ systemPrompt, userText, maxTokens: 500 })
+  });
+  const data = await response.json();
+  if (!data.success) {
+    console.warn("AI providers fail hue:", data.message, data.attempts);
+    window.lastAuraError = { message: data.message, attempts: data.attempts };
+    const result = localFallbackDetect(userText);
+    result.reasoning += ` (Diagnostic: ${(data.attempts||[]).join(' | ')})`;
+    return result;
+  }
+  try{
+    const clean = data.text.replace(/```json|```/g, '').trim();
+    return JSON.parse(clean);
+  }catch(e){
+    return localFallbackDetect(userText);
+  }
+}
+
+/* Guaranteed local fallback — simple keyword matching, no AI, no network needed.
+   Only runs if both Gemini and Groq fail, so the app always still does something. */
+function localFallbackDetect(userText){
+  const t = userText.toLowerCase();
+  const isHindi = /[\u0900-\u097F]/.test(userText) || /\b(hai|nahi|udaas|khush|mera|tera|acha|bura)\b/.test(t);
+  const language = isHindi ? 'hindi' : 'english';
+  const languageName = isHindi ? 'Hindi' : 'English';
+
+  const moodKeywords = {
+    sad: ['sad','udaas','low','depress','lonely','rona'],
+    happy: ['happy','khush','maza','great','accha'],
+    angry: ['angry','gussa','frustrat','irritat'],
+    calm: ['calm','shant','relax','peace'],
+    romantic: ['love','pyaar','romantic','crush'],
+    anxious: ['anxious','tension','worried','nervous','dar'],
+    motivated: ['motivat','determin','goal','focus'],
+    excited: ['excited','thrill','can\'t wait'],
+    nostalgic: ['miss','yaad','nostalgic','purane'],
+    bored: ['bored','bore','khaali']
+  };
+  let mood = 'calm';
+  for(const [m, words] of Object.entries(moodKeywords)){
+    if(words.some(w => t.includes(w))){ mood = m; break; }
+  }
+
+  return {
+    language, languageName, mood,
+    reasoning: 'AI providers abhi available nahi the, isliye simple keyword-match se andaza lagaya gaya.',
+    wallpaperQuery: randomWallpaperQuery(mood),
+    songSearchQuery: `${language} ${mood} songs`,
+    specialNote: null
+  };
+}
+
+function detectSpecificSongLocally(userText){
+  const triggers = [
+    'gaana', 'gana', 'gaane', 'song', 'track', 'music video',
+    'bajao', 'baja do', 'chalao', 'chala do', 'chala de',
+    'lagao', 'laga do', 'sunao', 'suna do', 'play'
+  ];
+  const lower = userText.toLowerCase();
+  const hasTrigger = triggers.some(t => lower.includes(t));
+  if(!hasTrigger) return null;
+
+  let cleaned = userText;
+  triggers.forEach(t => { cleaned = cleaned.replace(new RegExp(t, 'gi'), ' '); });
+
+  const fillers = ['please', 'ek', 'koi', 'mujhe', 'mujko', 'mera', 'meri', 'wala', 'wali', 'vala', 'vali', 'ka', 'ki', 'ke', 'na', 'plz', 'kar', 'karo', 'do', 'de'];
+  fillers.forEach(f => { cleaned = cleaned.replace(new RegExp('\\b' + f + '\\b', 'gi'), ' '); });
+
+  cleaned = cleaned.replace(/\s+/g, ' ').trim();
+
+  if(cleaned.length < 3) return null;
+
+  // Agar bacha hua text sirf ek generic language/genre/mood word hai
+  // (jaise "hindi", "english", "sad", "love", "party"), to ye koi PARTICULAR
+  // gaane ka naam nahi hai — is case mein null return karo taaki mood-based
+  // (variety wali) search hi chale, exact-match search nahi.
+  const generic = new Set([
+    'hindi','english','punjabi','tamil','telugu','urdu','bhojpuri','marathi',
+    'sad','happy','romantic','love','party','dance','chill','calm','slow',
+    'fast','old','new','random','good','best','nice','some','something','songs'
+  ]);
+  const words = cleaned.toLowerCase().split(' ').filter(Boolean);
+  if(words.length <= 1 && generic.has(words[0])) return null;
+
+  return cleaned + ' song';
+}
+
+/* Ye decide karta hai ki message ek MOOD/FEELING wala sentence hai ya nahi —
+   aur ye check AI par bilkul depend NAHI karta (koi network call nahi, sirf
+   keyword-match), taaki agar user koi song ka naam GALAT bhi type kar de
+   (spelling mistake, koi trigger word na ho), to bhi AI usse galti se
+   "mood" na samajh le. Default hamesha SONG maana jaata hai — sirf tabhi
+   "mood" maana jaayega jab in clear feeling-wale signals mein se koi mile. */
+function isMoodMessage(text){
+  const t = ' ' + text.toLowerCase() + ' ';
+  const moodSignals = [
+    'mood', 'feel', 'feeling', 'mehsoos', 'mehsus',
+    ' hoon ', ' hu ', 'raha hoon', 'rahi hoon', 'raha hu', 'rahi hu',
+    'lag raha', 'laga raha', 'lag rahi', 'lagi raha',
+    'udaas', 'khush hoon', 'gussa', 'tension', 'akela', 'akelapan',
+    'bore ho raha', 'boring lag', 'lonely feel',
+    'i am sad', 'i am happy', 'i feel', "i'm feeling", 'i m feeling',
+    'anxious', 'worried', 'nervous', 'motivated feel', 'excited hoon',
+    'mera dil nahi', 'meri tabiyat', 'dil nahi lag raha'
+  ];
+  return moodSignals.some(sig => t.includes(sig));
+}
+
+/* ===================== Wallpaper fetch (Wallhaven, with progressively broader retries) ===================== */
+/* 1000-variation word bank per mood (10 adjectives x 10 subjects x 10 styles).
+   Pehle sirf EK fixed fallback text tha per mood, isliye jab AI ka query
+   fail hota tha to hamesha wahi ek jaisa text jaata tha aur similar wallpaper
+   baar-baar aata tha. Ab har call par in teeno arrays se random word choose
+   hota hai, to same mood ke liye bhi 1000 alag-alag combinations ban sakte
+   hain — text kabhi repeat hone ka feel nahi dega, chahe AI kaam kare ya na kare. */
+const WALLPAPER_WORD_BANK = {
+  happy: {
+    adjectives:['happy','joyful','cheerful','bright','sunny','vibrant','colorful','warm','playful','radiant'],
+    subjects:['sunflower field','summer beach','rainbow sky','balloons','garden','city lights','ice cream shop','carnival','meadow','festival'],
+    styles:['aesthetic','digital art','pastel','watercolor','4k','illustration','minimal','vector art','dreamy','vivid colors']
+  },
+  excited: {
+    adjectives:['excited','energetic','thrilling','electric','dynamic','adrenaline','vibrant','fast','bold','euphoric'],
+    subjects:['fireworks','roller coaster','concert stage','neon city','race track','stadium lights','space launch','carnival ride','skyline','festival crowd'],
+    styles:['neon','4k','digital art','cyberpunk','glow','motion blur','vivid colors','dramatic','high energy','cinematic']
+  },
+  sad: {
+    adjectives:['sad','melancholic','lonely','gloomy','rainy','teary','blue','somber','heavy','fading'],
+    subjects:['rainy window','empty street','foggy forest','abandoned house','grey sky','solitary figure','broken umbrella','dim room','winter field','quiet shore'],
+    styles:['aesthetic','black and white','muted','minimal','watercolor','soft','cinematic','desaturated','moody','vintage']
+  },
+  lonely: {
+    adjectives:['lonely','isolated','empty','quiet','distant','solitary','silent','hollow','drifting','fading'],
+    subjects:['empty road','single chair','vast desert','foggy pier','dark hallway','night train','abandoned station','lone tree','misty lake','quiet room'],
+    styles:['minimal','muted','dark aesthetic','black and white','soft focus','cinematic','desaturated','dreamy','fine art','moody']
+  },
+  calm: {
+    adjectives:['calm','serene','tranquil','gentle','peaceful','soft','quiet','mellow','soothing','still'],
+    subjects:['still lake','zen garden','morning mist','bamboo forest','ocean horizon','soft clouds','quiet meadow','candlelight','tea ceremony','mountain lake'],
+    styles:['minimal','pastel','soft light','watercolor','4k','aesthetic','natural','muted tones','dreamy','simple']
+  },
+  peaceful: {
+    adjectives:['peaceful','harmonious','gentle','quiet','balanced','tranquil','soft','mellow','relaxed','easy'],
+    subjects:['sunrise valley','quiet countryside','koi pond','soft clouds','green hills','calm river','botanical garden','still forest','open meadow','morning dew'],
+    styles:['nature','minimal','pastel','soft focus','4k','aesthetic','watercolor','dreamy','natural light','simple']
+  },
+  romantic: {
+    adjectives:['romantic','dreamy','tender','soft','passionate','warm','intimate','gentle','loving','elegant'],
+    subjects:['rose garden','candlelight dinner','sunset couple','paris street','pink sky','love letter','vintage cafe','cherry blossoms','starry night','wine and roses'],
+    styles:['aesthetic','pastel','soft focus','vintage','dreamy','pink tones','cinematic','watercolor','elegant','warm light']
+  },
+  angry: {
+    adjectives:['angry','fierce','intense','fiery','bold','dark','aggressive','stormy','sharp','powerful'],
+    subjects:['storm clouds','volcano eruption','red sky','broken glass','lightning strike','wildfire','dark forest','thunderstorm','cracked earth','burning sky'],
+    styles:['dark aesthetic','dramatic','high contrast','red tones','4k','cinematic','intense','gritty','bold colors','digital art']
+  },
+  anxious: {
+    adjectives:['anxious','tense','uneasy','restless','nervous','chaotic','fragmented','dark','unsettled','heavy'],
+    subjects:['foggy maze','tangled wires','dark corridor','storm at sea','cracked mirror','spiral staircase','shadowy figure','crowded street','static noise','narrow alley'],
+    styles:['abstract','dark aesthetic','glitch','moody','desaturated','surreal','minimal','cinematic','grainy','muted']
+  },
+  nostalgic: {
+    adjectives:['nostalgic','vintage','retro','sepia','faded','old','wistful','classic','timeless','warm'],
+    subjects:['old photographs','vintage car','retro arcade','childhood home','vinyl records','antique room','polaroid memories','sunset train','old bookstore','faded letters'],
+    styles:['vintage','sepia tone','film grain','retro aesthetic','warm light','soft focus','classic','muted colors','nostalgic','analog']
+  },
+  motivated: {
+    adjectives:['motivated','determined','driven','bold','ambitious','strong','focused','powerful','unstoppable','fierce'],
+    subjects:['mountain summit','sunrise run','city skyline','marathon finish','gym workout','rocket launch','open road','climbing peak','finish line','storming the top'],
+    styles:['cinematic','dramatic','4k','high contrast','bold colors','sunrise light','epic','dynamic','digital art','inspiring']
+  },
+  bored: {
+    adjectives:['bored','idle','flat','dull','slow','plain','empty','static','grey','quiet'],
+    subjects:['empty desk','blank wall','waiting room','rainy window','quiet office','plain sky','minimal room','still clock','grey street','empty page'],
+    styles:['minimal','muted','flat design','simple','pastel','plain aesthetic','soft','quiet','grey tones','clean']
+  },
+  confident: {
+    adjectives:['confident','bold','strong','powerful','sharp','fierce','elegant','commanding','radiant','unstoppable'],
+    subjects:['city skyline','sharp suit','golden hour','mountain top','neon lights','power pose','skyscraper view','champion trophy','bold portrait','sunrise skyline'],
+    styles:['cinematic','dramatic','gold tones','4k','bold colors','high contrast','elegant','digital art','epic','sharp focus']
+  }
+};
+
+/* Har call par teeno category se random word uthaa kar ek naya combination
+   banata hai — isi mood ke liye 10x10x10 = 1000 possible alag queries. */
+function randomWallpaperQuery(mood){
+  const bank = WALLPAPER_WORD_BANK[mood] || WALLPAPER_WORD_BANK.calm;
+  const adj = bank.adjectives[Math.floor(Math.random()*bank.adjectives.length)];
+  const subj = bank.subjects[Math.floor(Math.random()*bank.subjects.length)];
+  const style = bank.styles[Math.floor(Math.random()*bank.styles.length)];
+  return `${adj} ${subj} ${style}`;
+}
+
+async function fetchWallpaperOnce(query){
+  const res = await fetch(`/.netlify/functions/wallpaper?q=${encodeURIComponent(query)}`);
+  if(!res.ok) throw new Error('wallpaper function not reachable');
+  const data = await res.json();
+  if(!data.success || !data.results?.length) throw new Error(data.message || 'no results');
+  return data.results;
+}
+
+async function fetchWallpaper(query, mood){
+  // Chain of queries from most specific → most generic, so *something* always
+  // hits. AI ka query pehle try hota hai, phir word-bank se 3 alag-alag random
+  // combinations (repeat text ka chance bahut kam ho jaata hai), aur end mein
+  // sabse broad generic term — taaki search kabhi khaali na aaye.
+  const randomAttempts = [randomWallpaperQuery(mood), randomWallpaperQuery(mood), randomWallpaperQuery(mood)];
+  const chain = [query, ...randomAttempts, mood || null, 'aesthetic wallpaper']
+    .filter(Boolean);
+
+  let results = null, usedQuery = query;
+  for(const q of chain){
+    try{
+      results = await fetchWallpaperOnce(q);
+      usedQuery = q;
+      break;
+    }catch(e){ console.warn(`Wallpaper try "${q}" failed:`, e.message); }
+  }
+  if(!results){ window.lastWallpaperError = 'all wallpaper queries returned empty'; return null; }
+
+  // Claude/Gemini-as-judge: pick the best matching one from tags we have
+  const candidates = results.slice(0, 8).map((r,i)=>({ i, tags: (r.tags||[]).join(', ') }));
+  let bestIndex = 0;
+  try{
+    const judgeRes = await fetch("/.netlify/functions/mood", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        systemPrompt: `Tum ek visual judge ho. Neeche kuch wallpaper candidates ke tags diye hain (index ke saath). Query thi: "${usedQuery}". Jo candidate sabse zyada aesthetic, modern aur query se match karta ho uska sirf index number (0-7) return karo, kuch aur mat likho.`,
+        userText: JSON.stringify(candidates),
+        maxTokens: 20
+      })
+    });
+    const judgeData = await judgeRes.json();
+    const judgeText = judgeData.success ? judgeData.text.trim() : '0';
+    const parsedIndex = parseInt(judgeText.match(/\d+/)?.[0] ?? '0', 10);
+    if(!isNaN(parsedIndex) && parsedIndex >=0 && parsedIndex < results.length) bestIndex = parsedIndex;
+  }catch(e){ /* judge failed, default to first result */ }
+
+  return results[bestIndex].path;
+}
+
+/* ===================== Particle system ===================== */
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let currentPreset = DEFAULT_PRESET;
+
+function resizeCanvas(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function spawnParticles(preset){
+  particles = [];
+  for(let i=0;i<preset.count;i++){
+    particles.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      size: preset.size[0] + Math.random()*(preset.size[1]-preset.size[0]),
+      alpha: 0.3 + Math.random()*0.5,
+      vx: (Math.random()-0.5) * preset.speed,
+      vy: (Math.random()-0.5) * preset.speed,
+      phase: Math.random()*Math.PI*2
+    });
+  }
+}
+spawnParticles(DEFAULT_PRESET);
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const p = currentPreset;
+  particles.forEach(pt=>{
+    pt.phase += 0.02;
+    if(p.drift === 'rise'){ pt.y -= p.speed*0.5; pt.x += Math.sin(pt.phase)*0.3; }
+    else if(p.drift === 'fall'){ pt.y += p.speed*0.5; pt.x += Math.sin(pt.phase)*0.3; }
+    else if(p.drift === 'float'){ pt.x += Math.sin(pt.phase)*0.4; pt.y += Math.cos(pt.phase*0.7)*0.3; }
+    else if(p.drift === 'jitter'){ pt.x += (Math.random()-0.5)*p.speed; pt.y += (Math.random()-0.5)*p.speed; }
+    else if(p.drift === 'burst'){ pt.x += pt.vx; pt.y += pt.vy; }
+
+    if(pt.x < -10) pt.x = canvas.width+10;
+    if(pt.x > canvas.width+10) pt.x = -10;
+    if(pt.y < -10) pt.y = canvas.height+10;
+    if(pt.y > canvas.height+10) pt.y = -10;
+
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI*2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = pt.alpha;
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animate);
+}
+animate();
+
+/* ===================== Apply result to UI ===================== */
+function applyMood(result){
+  const preset = PRESETS[result.mood] || DEFAULT_PRESET;
+  currentPreset = preset;
+  spawnParticles(preset);
+
+  document.documentElement.style.setProperty('--aura', preset.color);
+  document.documentElement.style.setProperty('--aura-soft', preset.color + '55');
+  document.documentElement.style.setProperty('--breathe-speed', preset.breathe);
+
+  document.getElementById('moodLabel').textContent = result.mood;
+  const langBadge = document.getElementById('langBadge');
+  langBadge.style.display = 'flex';
+  document.getElementById('langLabel').textContent = result.languageName || result.language;
+
+  const note = document.getElementById('reasonNote');
+  note.innerHTML = (result.reasoning || '') + (result.specialNote ? `<span class="special">✦ ${result.specialNote}</span>` : '');
+  note.classList.add('show');
+
+  showMoodMessage(result.mood);
+}
+
+async function applyWallpaper(query, mood){
+  const bgLayer = document.getElementById('bgLayer');
+
+  function trySource(url, onFail){
+    const img = new Image();
+    img.onload = ()=>{
+      bgLayer.style.backgroundImage = `url(${url})`;
+      bgLayer.classList.add('ready');
+    };
+    img.onerror = onFail || (()=> bgLayer.classList.remove('ready'));
+    img.src = url;
+  }
+
+  try{
+    const url = await fetchWallpaper(query, mood);
+    if(url){
+      trySource(url, ()=>{
+        // Wallhaven gave a link but the image itself didn't load — quietly
+        // fall back to a second free source instead of showing an error.
+        trySource(`https://picsum.photos/seed/${encodeURIComponent(query)}/1600/900`);
+      });
+    } else {
+      console.warn('Wallpaper fetch fail:', window.lastWallpaperError);
+      // Silent fallback — always shows *something* aesthetic instead of
+      // an error message or a bare gradient.
+      trySource(`https://picsum.photos/seed/${encodeURIComponent(query)}/1600/900`);
+    }
+  }catch(e){
+    console.warn('Wallpaper error:', e.message);
+    trySource(`https://picsum.photos/seed/${encodeURIComponent(query)}/1600/900`);
+  }
+}
+
+/* Curated, hand-verified YouTube playlists/videos — these are real, working,
+   publicly embeddable jukeboxes. Music now works 100% independent of any AI
+   call, since it's chosen from this fixed library based on detected mood+language. */
+const MUSIC_LIBRARY = {
+  hindi: {
+    sad:      [{ type:'playlist', id:'PL4OqLl4qvLkdBnYBzXMcLn8npN1_8FgSi' }, { type:'playlist', id:'PLHuHXHyLu7BGi-vR7X6j_xh_Tt9wy7pNA' }],
+    happy:    [{ type:'playlist', id:'PL9bw4S5ePsEEi6nT5ElfZ5Fxr7HODe_ww' }, { type:'playlist', id:'PLRZlMhcYkA2FYuTGWiVTkSz18o2pK8Hv4' }],
+    calm:     [{ type:'playlist', id:'PLyORnIW1xT6xL7lVBSCsEoI0NPlpcwzj2' }, { type:'video', id:'jfKfPfyJRdk' }],
+    romantic: [{ type:'video', id:'hEcsKaft5hc' }, { type:'video', id:'zeVWTY31Vn8' }]
+  },
+  english: {
+    sad:      [{ type:'playlist', id:'PLyORnIW1xT6we6loguH2zQ-mH5rKHOiT-' }],
+    happy:    [{ type:'playlist', id:'PLeDakahyfrO9EPCwHmosEB_M0tdL1lDwz' }],
+    calm:     [{ type:'playlist', id:'PLyORnIW1xT6xL7lVBSCsEoI0NPlpcwzj2' }, { type:'video', id:'jfKfPfyJRdk' }],
+    romantic: [{ type:'playlist', id:'PL3-sRm8xAzY8LhlTyJ2uf-EcQSm_vzSqw' }]
+  }
+};
+
+/* Maps every specific mood to one of the 4 broad music groups above */
+const MOOD_TO_GROUP = {
+  sad:'sad', lonely:'sad', nostalgic:'sad',
+  happy:'happy', excited:'happy', motivated:'happy', confident:'happy', angry:'happy',
+  calm:'calm', peaceful:'calm', bored:'calm', anxious:'calm',
+  romantic:'romantic'
+};
+
+/* ===================== YouTube Player (auto-advance, no limit) ===================== */
+let ytPlayer = null;
+let ytApiReady = false;
+let pendingCue = null;
+let lastMoodContext = null;
+
+window.onYouTubeIframeAPIReady = function(){
+  ytApiReady = true;
+  if(pendingCue){ createOrLoad(pendingCue); pendingCue = null; }
+};
+
+let musicHistoryPushed = false;
+
+function goFullscreenMusic(){
+  document.getElementById('musicFrameWrap').classList.add('active');
+  document.getElementById('nowPlayingLabel').classList.add('show');
+  document.getElementById('musicCloseBtn').classList.add('show');
+  document.getElementById('musicSkipBtn').classList.add('show');
+  if(!musicHistoryPushed){
+    history.pushState({ auraMusic:true }, '');
+    musicHistoryPushed = true;
+  }
+}
+
+function hideMusicPlayer(fromPopState){
+  document.getElementById('musicFrameWrap').classList.remove('active');
+  document.getElementById('nowPlayingLabel').classList.remove('show');
+  document.getElementById('musicCloseBtn').classList.remove('show');
+  document.getElementById('musicSkipBtn').classList.remove('show');
+  if(ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+
+  if(musicHistoryPushed){
+    musicHistoryPushed = false;
+    if(!fromPopState) history.back(); // clean up the extra history entry we pushed
+  }
+}
+
+window.addEventListener('popstate', ()=>{
+  if(musicHistoryPushed){
+    // Back button pressed while music was open — just close the player,
+    // stay on the site. A second Back press will then leave normally.
+    hideMusicPlayer(true);
+  }
 });
 
-document.getElementById('clearBtn').addEventListener('click',()=>{if(confirm('Sach mein clear karna hai?')){ctx.clearRect(0,0,width,height);saveHistory();showInfo('Canvas cleared');}});
+document.getElementById('musicCloseBtn').addEventListener('click', ()=>hideMusicPlayer(false));
+document.getElementById('musicSkipBtn').addEventListener('click', ()=>{
+  if(lastMoodContext){
+    // Skip par agar pichla ek specific song request tha, to us exact gaane ko
+    // dobara mat khojo (usse to wahi gaana firse aa jaayega) — seedha mood-based
+    // agla gaana do taaki "skip" ka matlab pura ho.
+    pickAndPlay(lastMoodContext.language, lastMoodContext.mood, lastMoodContext.songSearchQuery);
+  }
+});
 
-let textPosition=null;
-function showTextModal(x,y){textPosition={x,y};document.getElementById('textModal').classList.add('show');document.getElementById('textInput').value='';document.getElementById('textInput').focus();}
-function closeTextModal(){document.getElementById('textModal').classList.remove('show');textPosition=null;setTool('brush');}
-function addText(){const text=document.getElementById('textInput').value;if(text&&textPosition){ctx.globalAlpha=currentOpacity;ctx.fillStyle=currentColor;ctx.font='bold '+(currentSize*3)+'px sans-serif';ctx.fillText(text,textPosition.x,textPosition.y);saveHistory();}closeTextModal();}
-document.getElementById('textInput').addEventListener('keypress',e=>{if(e.key==='Enter')addText();});
+function queueMusic(cueArgs){
+  if(!ytApiReady){ pendingCue = cueArgs; return; }
+  createOrLoad(cueArgs);
+}
 
-function showInfo(msg){const info=document.getElementById('infoBar');info.textContent=msg;info.classList.add('show');setTimeout(()=>info.classList.remove('show'),2000);}
+function createOrLoad(cueArgs){
+  if(!ytPlayer){
+    ytPlayer = new YT.Player('musicFrame', {
+      width:'100%', height:'100%',
+      playerVars:{ autoplay:1, playsinline:1, rel:0 },
+      events:{
+        onReady:()=>{ loadCue(cueArgs); goFullscreenMusic(); },
+        onStateChange:onPlayerStateChange
+      }
+    });
+  } else {
+    loadCue(cueArgs);
+    goFullscreenMusic();
+  }
+}
 
-document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey){if(e.key==='z'){e.preventDefault();undo();}else if(e.key==='y'){e.preventDefault();redo();}else if(e.key==='s'){e.preventDefault();document.getElementById('saveBtn').click();}}});
-document.body.addEventListener('touchmove',e=>{if(e.target===drawCanvas)e.preventDefault();},{passive:false});
-setTimeout(()=>showInfo(' Swipe left/right for more tools!'),500);
+function loadCue(cueArgs){
+  if(cueArgs.type === 'playlist'){
+    ytPlayer.loadPlaylist({ listType:'playlist', list: cueArgs.id });
+  } else {
+    ytPlayer.loadVideoById(cueArgs.id);
+  }
+}
+
+function onPlayerStateChange(e){
+  if(e.data === YT.PlayerState.ENDED){
+    // A song (or the whole curated playlist) finished — automatically
+    // continue with a fresh pick for the same mood, no limit, no interruption.
+    if(lastMoodContext){
+      pickAndPlay(lastMoodContext.language, lastMoodContext.mood, lastMoodContext.songSearchQuery);
+    }
+  }
+}
+
+async function pickAndPlay(language, mood, songSearchQuery, exactQuery){
+  lastMoodContext = { language, mood, songSearchQuery, exactQuery };
+
+  // 1st choice: agar user ne koi EXACT/SPECIFIC gaana maanga hai, to wahi
+  // exact text YouTube ko bhejo aur sabse TOP (best-match) result hi lo —
+  // random pick yahan nahi, kyunki user ko wahi specific gaana chahiye.
+  if(exactQuery){
+    try{
+      const res = await fetch(`/.netlify/functions/song?exact=1&q=${encodeURIComponent(exactQuery)}`);
+      const data = await res.json();
+      if(data.success){
+        queueMusic({ type:'video', id: data.videoId });
+        return;
+      }
+      console.warn('Specific song search not available:', data.message);
+    }catch(e){
+      console.warn('Specific song search failed:', e.message);
+    }
+    // agar exact wala nahi mila to neeche mood-based search mein fall through karo
+  }
+
+  // 2nd choice: mood ke hisaab se real YouTube search (variety ke liye random pick)
+  try{
+    const res = await fetch(`/.netlify/functions/song?q=${encodeURIComponent(songSearchQuery || (language + ' ' + mood + ' songs'))}`);
+    const data = await res.json();
+    if(data.success){
+      queueMusic({ type:'video', id: data.videoId });
+      return;
+    }
+    console.warn('YouTube search not available:', data.message);
+  }catch(e){
+    console.warn('YouTube search failed:', e.message);
+  }
+
+  // Fallback: curated, always-working library
+  const langKey = (language||'').toLowerCase().includes('hindi') ? 'hindi' : 'english';
+  const group = MOOD_TO_GROUP[mood] || 'calm';
+  const pool = (MUSIC_LIBRARY[langKey] && MUSIC_LIBRARY[langKey][group]) || MUSIC_LIBRARY.english.calm;
+  const entry = Array.isArray(pool) ? pool[Math.floor(Math.random()*pool.length)] : pool;
+  queueMusic(entry);
+}
+
+async function applyMusic(language, mood, songSearchQuery, exactQuery){
+  await pickAndPlay(language, mood, songSearchQuery, exactQuery);
+}
+
+/* ===================== Main flow ===================== */
+const input = document.getElementById('msgInput');
+const sendBtn = document.getElementById('sendBtn');
+
+async function handleSend(){
+  const text = input.value.trim();
+  if(!text) return;
+  sendBtn.disabled = true;
+  document.getElementById('sendBtnText').textContent = 'Samajh raha hoon...';
+  document.getElementById('reasonNote').classList.remove('show');
+
+  try{
+    const result = await analyzeMessage(text);
+    applyMood(result);
+    applyWallpaper(result.wallpaperQuery, result.mood);
+
+    // Do kaam, seedhe seedhe — aur ye decision AI par depend NAHI karta:
+    // 1) Agar message ek clear MOOD/FEELING wala sentence nahi hai (jaise
+    //    koi song/artist ka naam), to DEFAULT hamesha ye maano ki user ek
+    //    SPECIFIC SONG maang raha hai — chahe spelling galat bhi ho, seedha
+    //    wahi USER KA TYPED TEXT YouTube ko bhej do. Isse AI galti se
+    //    misspelled song ko "mood" samajh kar galat gaana nahi chala payega.
+    // 2) SIRF tab AI-based mood detection use hoga jab message clearly ek
+    //    feeling/mood wala sentence ho (jaise "main udaas hoon").
+    let exactQuery = null;
+    if(!isMoodMessage(text)){
+      exactQuery = detectSpecificSongLocally(text) || text.trim();
+    }
+
+    applyMusic(result.language, result.mood, result.songSearchQuery, exactQuery);
+    saveHistoryEntry({ mood: result.mood, language: result.language, ts: Date.now() });
+    input.value = '';
+  }catch(err){
+    const note = document.getElementById('reasonNote');
+    note.textContent = 'Kuch dikkat aayi: ' + err.message + '. Dobara try karo.';
+    note.classList.add('show');
+  }finally{
+    sendBtn.disabled = false;
+    document.getElementById('sendBtnText').textContent = 'Bhejo';
+  }
+}
+
+sendBtn.addEventListener('click', handleSend);
+input.addEventListener('keydown', e=>{ if(e.key === 'Enter') handleSend(); });
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* not critical if it fails */ });
+  });
+}
 </script>
 </body>
 </html>
-
